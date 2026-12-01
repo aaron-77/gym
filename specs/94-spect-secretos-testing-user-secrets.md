@@ -21,7 +21,7 @@ Al terminar, `appsettings.Testing.json` conserva estructura y valores no secreto
 | Fachada de tests de interfaz | `E2E/Common/E2ETestSettings.cs` | Fachada conservada por la spec 89; queda intacta, su respaldo cambia de fuente | `89-spect-credenciales-test-configuracion-tipada.md` |
 | Patrón de credenciales por configuración | Precedente del frontend | Forma del contenedor tipado y su registro | `88-spect-credenciales-login-configuracion.md` |
 | Regla de credenciales de pruebas | `GymWebApp.Tests/AGENTS.md` | Mandata que las credenciales salgan de la configuración de testing; se amplía con la fuente de secretos de usuario | — |
-| Sección SMTP mixta de prueba | `GymWebApp.Tests/EmailManagerTests.cs` | Constructor con credenciales literales; se las quita y pasa a obtenerlas del almacén de secretos de usuario, no de la sección SmtpSettings del JSON | — |
+| Sección SMTP mixta de prueba | `GymWebApp.Tests/Integration/Features/Email/EmailStrategyRealSendTests.cs` | Test de integración de envío real; obtiene las credenciales del almacén de secretos de usuario, no de la sección SmtpSettings del JSON | — |
 
 ### 2.2 Dependencias
 
@@ -41,12 +41,12 @@ Al terminar, `appsettings.Testing.json` conserva estructura y valores no secreto
 | `appsettings.Testing.json` | Clave de firma JWT de testing | Sección JwtSettings, clave SecretKey |
 | `appsettings.Testing.json` | Contraseñas de las entradas de usuarios de prueba (Cliente y Empleado) | Sección TestUsers, contraseña por entrada |
 | `appsettings.Testing.json` | Correos personales de las entradas de usuarios de prueba | Sección TestUsers, correo por entrada (dato personal, no secreto estricto, pero viaja por el mismo vehículo) |
-| `EmailManagerTests.cs` | Contraseña SMTP de Gmail y su usuario remitente | Almacén de secretos de usuario del proyecto de tests: no usa la sección SmtpSettings del JSON de testing |
+| `GymWebApp.Tests/Integration/Features/Email/EmailStrategyRealSendTests.cs` | Contraseña SMTP de Gmail y su usuario remitente | Almacén de secretos de usuario del proyecto de tests: no usa la sección SmtpSettings del JSON de testing |
 
 ### 3.2 Estado final de los archivos
 
 - `appsettings.Testing.json` conserva toda la estructura y los valores no secretos (servidor, puerto, durations, endpoints); las láminas de secretos quedan vacías o desaparecen según el caso, documentado en el propio archivo.
-- `EmailManagerTests.cs` pierde el literal de credenciales y obtiene usuario y contraseña SMTP del almacén de secretos de usuario, a través del cargador unificado. La sección SmtpSettings del JSON de testing queda reducida a servidor y puerto: ninguna credencial vive en configuración normal de archivo.
+- El test de integración de envío real obtiene usuario y contraseña SMTP del almacén de secretos de usuario, a través del cargador unificado. La sección SmtpSettings del JSON de testing queda reducida a servidor y puerto: ninguna credencial vive en configuración normal de archivo.
 
 ## 4. Acciones que debe realizar
 
@@ -54,7 +54,7 @@ Al terminar, `appsettings.Testing.json` conserva estructura y valores no secreto
 2. Poblar el almacén local con el comando consola del Secret Manager: una entrada por dato del inventario 3.1 (tarea por máquina de desarrollo, fuera del repositorio).
 3. Agregar al cargador unificado `ConfigHelper` la fuente de secretos de usuario del proyecto de pruebas, después del JSON de testing, de modo que el valor de usuario pisa al vacío declarado en el archivo.
 4. Endurecer la obtención de cada secreto: si el valor no está poblado, el cargador señala la falta y nombra la entrada a poblar, sin valores de reserva literales.
-5. Actualizar `EmailManagerTests` para construir el manejador con los valores que entrega la fuente de secretos de usuario del cargador unificado: el test deja de leer cualquier credencial de la sección SmtpSettings del JSON de testing.
+5. Actualizar el test de integración de envío real para construir la estrategia con los valores que entrega la fuente de secretos de usuario del cargador unificado: el test deja de leer cualquier credencial de la sección SmtpSettings del JSON de testing.
 6. Actualizar la regla de credenciales del AGENTS del proyecto de tests: la fuente del valor es la configuración de testing respaldada por secretos de usuario.
 
 ## 5. Patrones a aplicar
