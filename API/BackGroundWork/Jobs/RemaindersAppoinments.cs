@@ -1,34 +1,46 @@
-﻿using DataAccess.EntityFramework;
+﻿using BL.Email;
+using DataAccess.EntityFramework;
+using DTO.Dtos;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace BL.BackGroundWork.Jobs
 {
-     
     public class RemaindersAppoinments : IJob
     {
         private readonly FitnessCenterDbContext _db;
-        private readonly EmailManager _emailManager;
-        public RemaindersAppoinments(FitnessCenterDbContext dbP,EmailManager emP ) {
+        private readonly IEmailSender _emailSender;
+
+        public RemaindersAppoinments(FitnessCenterDbContext dbP, IEmailSender emailSender)
+        {
             _db = dbP;
-            _emailManager = emP;
+            _emailSender = emailSender;
         }
+
         public async Task Execute(IJobExecutionContext context)
         {
-            try {
-                 var usuariosParaNotificar = await _db.correosSP.FromSqlInterpolated($@"sp_consultarUsuariosProximosAcita").ToListAsync();
+            try
+            {
+                var usuariosParaNotificar = await _db.correosSP
+                    .FromSqlInterpolated($@"sp_consultarUsuariosProximosAcita")
+                    .ToListAsync(context.CancellationToken);
 
                 foreach (var usuarioANotificar in usuariosParaNotificar)
                 {
-                    var emailToSend = _emailManager.buildHtmlEmail(usuarioANotificar.correo, "¡Te toca cita!", "recuerda acudir a tu cita el dia " + usuarioANotificar.fechaCita);
-                    await _emailManager.sendEmail(emailToSend);
+                    var emailMessage = new EmailMessage
+                    {
+                        ToName = usuarioANotificar.correo,
+                        ToEmail = usuarioANotificar.correo,
+                        Subject = "¡Te toca cita!",
+                        Body = $"<p>Recuerda acudir a tu cita el día {usuarioANotificar.fechaCita}.</p>",
+                        IsHtml = true
+                    };
+
+                    await _emailSender.SendAsync(emailMessage, context.CancellationToken);
                 }
-            } catch (Exception ex) { 
+            }
+            catch (Exception ex)
+            {
                 Console.WriteLine(ex.Message);
             }
         }
