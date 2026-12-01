@@ -3,6 +3,7 @@ using API.Hubs;
 using API.Services;
 using API.Services.Validaciones;
 using BL;
+using BL.Email;
 using DataAccess.EntityFramework;
 using DataAccess.Identity;
 using DTO.Dtos;
@@ -29,6 +30,7 @@ public class ReagendarInscripcionAClaseUnitTests
     private readonly IClasesService _mockClasesService;
     private readonly IInscripcionesService _mockServicioInscripciones;
     private readonly ILogger<ClasesController> _mockLogger;
+    private readonly IEmailSender _mockEmailSender;
     private readonly UserManager<ApplicationUser> _mockUserManager;
     private readonly ClasesController _sut;
 
@@ -70,6 +72,7 @@ public class ReagendarInscripcionAClaseUnitTests
         _mockClasesService = new Mock<IClasesService>().Object;
         _mockServicioInscripciones = new Mock<IInscripcionesService>().Object;
         _mockLogger = new Mock<ILogger<ClasesController>>().Object;
+        _mockEmailSender = Substitute.For<IEmailSender>();
         // UserManager<ApplicationUser> - usa NSubstitute (no Moq)
         _mockUserManager = Substitute.For<UserManager<ApplicationUser>>(
             Substitute.For<IUserStore<ApplicationUser>>(),
@@ -83,6 +86,7 @@ public class ReagendarInscripcionAClaseUnitTests
             _mockClasesService,
             _mockServicioInscripciones,
             _mockUserManager,
+            _mockEmailSender,
             _mockLogger
         );
     }

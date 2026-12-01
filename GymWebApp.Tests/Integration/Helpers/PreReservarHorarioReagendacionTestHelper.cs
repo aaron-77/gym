@@ -27,7 +27,7 @@ public static class PreReservarHorarioReagendacionTestHelper
             fechaDeLaClase = slot.FechaDisponible,
             cupoMaximo = 1,
             fkEstadoClaseProgramada = 1,
-            idUsuarioQueReserva = null,
+            idUsuarioQueReserva = null!,
             idPreservaDeHorario = null
         };
 

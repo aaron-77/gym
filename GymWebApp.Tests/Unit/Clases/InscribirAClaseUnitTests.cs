@@ -2,6 +2,7 @@ using API.Controllers;
 using API.Hubs;
 using API.Services;
 using BL;
+using BL.Email;
 using DataAccess.EntityFramework;
 using DataAccess.Identity;
 using DTO.Dtos;
@@ -31,6 +32,7 @@ public class InscribirAClaseUnitTests
     private readonly IClasesService _mockClasesService;
     private readonly IInscripcionesService _mockServicioInscripciones;
     private readonly ILogger<ClasesController> _mockLogger;
+    private readonly IEmailSender _mockEmailSender;
     private readonly UserManager<ApplicationUser> _mockUserManager;
     private readonly ClasesController _sut;
 
@@ -44,6 +46,7 @@ public class InscribirAClaseUnitTests
         _mockClasesService = Substitute.For<IClasesService>();
         _mockServicioInscripciones = Substitute.For<IInscripcionesService>();
         _mockLogger = Substitute.For<ILogger<ClasesController>>();
+        _mockEmailSender = Substitute.For<IEmailSender>();
         _mockUserManager = Substitute.For<UserManager<ApplicationUser>>(
             Substitute.For<IUserStore<ApplicationUser>>(),
             null!, null!, null!, null!, null!, null!, null!, null!);
@@ -56,6 +59,7 @@ public class InscribirAClaseUnitTests
             _mockClasesService,
             _mockServicioInscripciones,
             _mockUserManager,
+            _mockEmailSender,
             _mockLogger
         );
     }

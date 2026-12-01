@@ -115,6 +115,12 @@ public class E2eContainerHelper : IAsyncLifetime
                 ["SECRET_TOKEN_KEY"] = ConfigHelper.GetProperty("JwtSettings:SecretKey"),
                 ["Jwt:Issuer"] = ConfigHelper.GetProperty("JwtSettings:Issuer"),
                 ["Jwt:Audience"] = ConfigHelper.GetProperty("JwtSettings:BackendAudiencie"),
+                ["EMAIL_PROVIDER"] = "MailKit",
+                ["EMAIL_FROM_EMAIL"] = "e2e@fitnessgym.local",
+                ["MAILKIT_SERVER"] = "127.0.0.1",
+                ["MAILKIT_PORT"] = "1",
+                ["MAILKIT_USERNAME"] = "e2e@fitnessgym.local",
+                ["MAILKIT_PASSWORD"] = "not-used",
                 ["TZ"] = "America/Mexico_City"
             })
             .WithPortBinding(ApiInternalPort, true)
