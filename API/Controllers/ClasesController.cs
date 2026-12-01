@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using API.Hubs;
 using API.Services;
 using BL;
+using BL.Email;
 using BL.Utils;
 using DataAccess.EntityFramework;
 using DataAccess.Infraestructure;
@@ -38,6 +39,7 @@ namespace API.Controllers
 
         private readonly IClasesService _clasesService;
         private readonly IInscripcionesService _servicioInscripciones;
+        private readonly IEmailSender _emailSender;
         private readonly ILogger<ClasesController> _logger;
 
         public ClasesController(
@@ -48,6 +50,7 @@ namespace API.Controllers
             IClasesService clasesService,
             IInscripcionesService servicioInscripciones,
             UserManager<ApplicationUser> userManager,
+            IEmailSender emailSender,
             ILogger<ClasesController> logger
         )
         {
@@ -58,6 +61,7 @@ namespace API.Controllers
             _clasesService = clasesService;
             _servicioInscripciones = servicioInscripciones;
             _userManager = userManager;
+            _emailSender = emailSender;
             _logger = logger;
         }
 
@@ -614,21 +618,15 @@ namespace API.Controllers
 
                     mensaje = $"Clase programada ID {solicitud.claseCancelada.idProgramacionClase} cancelada exitosamente.";
                     // Enviar correo de confirmación
-                    var emailManager = new EmailManagerMailKit(
-                        "smtp.gmail.com",
-                        587,
-                        "aaronlarabonfil@gmail.com",
-                        "kayxfchmpquogjgg"
-                    );
-                    var message = emailManager.crearEmail(
-                        "Fitness Gym",
-                        "aaronlarabonfil@gmail.com",
-                        $"{entrenador.NombreCompleto}",
-                        entrenador.Email,
-                        "Clase Cancelada",
-                        "La clase ha sido cancelada por el entrenador,en breve se te notificara la fecha de reagendacion de la clase.El entrenador se comunicara contigo para explicarte lso detalles de la cancelación"
-                    );
-                    emailManager.EnviarEmail(message);
+                    var emailMessage = new EmailMessage
+                    {
+                        ToName = entrenador.NombreCompleto ?? string.Empty,
+                        ToEmail = entrenador.Email ?? string.Empty,
+                        Subject = "Clase Cancelada",
+                        Body = "La clase ha sido cancelada por el entrenador, en breve se te notificara la fecha de reagendacion de la clase. El entrenador se comunicara contigo para explicarte los detalles de la cancelación",
+                        IsHtml = false
+                    };
+                    await _emailSender.SendAsync(emailMessage, HttpContext.RequestAborted);
 
                     // Guard clause: sin petición de reagendación
                     if (solicitud.claseReagendada == null)

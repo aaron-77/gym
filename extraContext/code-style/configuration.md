@@ -11,9 +11,13 @@
 - El nombre `DB_CONNECTION_STRING` es el canónico: también lo esperan las plantillas de despliegue (placeholders de docker-compose)
 - `API/Properties/launchSettings.json` está excluido del repositorio (archivo local de ejecución con IDE); no se versiona ni se comparte
 
-### Convención para secretos de opciones tipadas
+### Correo electrónico (Strategy por variables de entorno)
 
-- Las variables de entorno siguiendo la sección y la clave de la clase de opciones unidas por **doble guion bajo** pisan el valor de esa sección automáticamente (ej: `SendGridSettings__ApiKey` alimenta `IOptions<SendGridSettings>` sin código de mapeo)
-- En tests, los valores sensibles viven en el **Secret Manager de .NET** del proyecto `GymWebApp.Tests` (claves con árbol de configuración, ej: `SmtpSettings:Password`); nunca en `appsettings.Testing.json`
+- El correo no se declara en appsettings: se lee al arrancar desde variables de entorno.
+- Variables: `EMAIL_PROVIDER` (MailKit | SendGrid), `EMAIL_FROM_NAME`, `EMAIL_FROM_EMAIL`, `MAILKIT_SERVER`, `MAILKIT_PORT`, `MAILKIT_USERNAME`, `MAILKIT_PASSWORD`, `SENDGRID_API_KEY`.
+- Secretos: `MAILKIT_PASSWORD` y `SENDGRID_API_KEY`. Solo se exige el del proveedor activo.
+- Si falta una variable requerida, la API no arranca y nombra la variable faltante.
+- Patrón Strategy: `MailKitEmailStrategy` y `SendGridEmailStrategy` implementan `IEmailStrategy`; `EmailSender` elige según `EMAIL_PROVIDER`.
+- En tests, los valores sensibles viven en el **Secret Manager de .NET** del proyecto `GymWebApp.Tests`; nunca en `appsettings.Testing.json`.
 
-Referencias: `specs/93-spect-secretos-appsettings-inyeccion-infisical.md`, `specs/94-spect-secretos-testing-user-secrets.md`, `specs/95-spect-secretos-codigo-csharp-configuracion.md`.
+Referencias: `specs/93-spect-secretos-appsettings-inyeccion-infisical.md`, `specs/94-spect-secretos-testing-user-secrets.md`, `specs/108-spect-email-strategy-provider-config-por-variables-entorno.md`, `specs/109-spect-email-strategy-tests.md`.

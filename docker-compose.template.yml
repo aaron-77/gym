@@ -21,6 +21,14 @@ services:
       ASPNETCORE_URLS: "http://0.0.0.0:5274"
       SECRET_TOKEN_KEY: "${SECRET_TOKEN_KEY:?SECRET_TOKEN_KEY es obligatoria}"
       DB_CONNECTION_STRING: "${DB_CONNECTION_STRING:?DB_CONNECTION_STRING es obligatoria}"
+      EMAIL_PROVIDER: "${EMAIL_PROVIDER:-MailKit}"
+      EMAIL_FROM_NAME: "${EMAIL_FROM_NAME:-Fitness Gym}"
+      EMAIL_FROM_EMAIL: "${EMAIL_FROM_EMAIL:?EMAIL_FROM_EMAIL es obligatoria}"
+      MAILKIT_SERVER: "${MAILKIT_SERVER:-smtp.gmail.com}"
+      MAILKIT_PORT: "${MAILKIT_PORT:-587}"
+      MAILKIT_USERNAME: "${MAILKIT_USERNAME:-}"
+      MAILKIT_PASSWORD: "${MAILKIT_PASSWORD:-}"
+      SENDGRID_API_KEY: "${SENDGRID_API_KEY:-}"
     networks:
       - fitnessgym-net
 
