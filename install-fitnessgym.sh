@@ -178,6 +178,49 @@ if [[ "$CONFIG_SOURCE" == 'env' ]]; then
   done
   app_login_password="$(get_env_value MSSQL_APP_LOGIN_PASSWORD)"
   set_env_value DB_CONNECTION_STRING "Server=fitnessgym_bd;Database=FitnessCenterDB;User Id=fitnessgymlogin;Password=$app_login_password;TrustServerCertificate=True;MultipleActiveResultSets=True;Encrypt=True"
+
+  # Email
+  email_provider="$(get_env_value EMAIL_PROVIDER)"
+  [[ -n "$email_provider" ]] || { email_provider='MailKit'; set_env_value EMAIL_PROVIDER "$email_provider"; }
+  case "$email_provider" in
+    MailKit|SendGrid) ;;
+    *) fail 'EMAIL_PROVIDER inválido. Valores permitidos: MailKit, SendGrid.' ;;
+  esac
+  email_from_name="$(get_env_value EMAIL_FROM_NAME)"
+  [[ -n "$email_from_name" ]] || { email_from_name='Fitness Gym'; set_env_value EMAIL_FROM_NAME "$email_from_name"; }
+  email_from_email="$(get_env_value EMAIL_FROM_EMAIL)"
+  if [[ -z "$email_from_email" || "$email_from_email" == '__REEMPLAZA_AQUI__' ]]; then
+    read -r -p 'Email remitente (EMAIL_FROM_EMAIL): ' email_from_email
+    [[ -n "$email_from_email" ]] || fail 'EMAIL_FROM_EMAIL es obligatoria.'
+    set_env_value EMAIL_FROM_EMAIL "$email_from_email"
+  fi
+  if [[ "$email_provider" == 'MailKit' ]]; then
+    mailkit_server="$(get_env_value MAILKIT_SERVER)"
+    [[ -n "$mailkit_server" && "$mailkit_server" != '__REEMPLAZA_AQUI__' ]] || { mailkit_server='smtp.gmail.com'; set_env_value MAILKIT_SERVER "$mailkit_server"; }
+    mailkit_port="$(get_env_value MAILKIT_PORT)"
+    [[ -n "$mailkit_port" ]] || { mailkit_port='587'; set_env_value MAILKIT_PORT "$mailkit_port"; }
+    mailkit_username="$(get_env_value MAILKIT_USERNAME)"
+    if [[ -z "$mailkit_username" || "$mailkit_username" == '__REEMPLAZA_AQUI__' ]]; then
+      read -r -p 'Usuario SMTP (MAILKIT_USERNAME): ' mailkit_username
+      [[ -n "$mailkit_username" ]] || fail 'MAILKIT_USERNAME es obligatoria.'
+      set_env_value MAILKIT_USERNAME "$mailkit_username"
+    fi
+    mailkit_password="$(get_env_value MAILKIT_PASSWORD)"
+    if [[ -z "$mailkit_password" || "$mailkit_password" == '__REEMPLAZA_AQUI__' ]]; then
+      read -rs -p 'Password SMTP (MAILKIT_PASSWORD): ' mailkit_password
+      printf '\n'
+      [[ -n "$mailkit_password" ]] || fail 'MAILKIT_PASSWORD es obligatoria.'
+      set_env_value MAILKIT_PASSWORD "$mailkit_password"
+    fi
+  else
+    sendgrid_api_key="$(get_env_value SENDGRID_API_KEY)"
+    if [[ -z "$sendgrid_api_key" || "$sendgrid_api_key" == '__REEMPLAZA_AQUI__' ]]; then
+      read -rs -p 'API key de SendGrid (SENDGRID_API_KEY): ' sendgrid_api_key
+      printf '\n'
+      [[ -n "$sendgrid_api_key" ]] || fail 'SENDGRID_API_KEY es obligatoria.'
+      set_env_value SENDGRID_API_KEY "$sendgrid_api_key"
+    fi
+  fi
 fi
 
 port_is_free() { ! (echo >/dev/tcp/127.0.0.1/"$1") >/dev/null 2>&1; }
@@ -210,6 +253,7 @@ if [[ "$CONFIG_SOURCE" == 'env' ]]; then
   docker compose -f "$DB_FILE" -f "$APP_FILE" -f "$PROXY_FILE" config -q || fail 'Los Compose no son válidos o falta configuración en .env.'
   docker compose -f "$DB_FILE" -f "$APP_FILE" -f "$PROXY_FILE" up -d || fail 'Docker Compose no pudo iniciar los contenedores.'
 else
+  printf 'AVISO: las variables de correo (EMAIL_PROVIDER, EMAIL_FROM_EMAIL y el secreto del provider activo) deben existir en Infisical para el entorno %s.\n' "$INFISICAL_ENV" >&2
   run_infisical_compose 'Docker Compose no pudo iniciar la base de datos vía Infisical' "$DB_PROJECT_ID" "$DB_FILE" || exit 1
   run_infisical_compose 'Docker Compose no pudo iniciar la aplicación vía Infisical' "$APP_PROJECT_ID" "$APP_FILE" || exit 1
   run_infisical_compose 'Docker Compose no pudo iniciar el proxy vía Infisical' "$PROXY_PROJECT_ID" "$PROXY_FILE" || exit 1
