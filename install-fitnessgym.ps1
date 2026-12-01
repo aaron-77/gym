@@ -106,6 +106,45 @@ foreach ($secretKey in @('SECRET_TOKEN_KEY', 'MSSQL_SA_PASSWORD', 'MSSQL_APP_LOG
 $appLoginPassword = Read-EnvValue 'MSSQL_APP_LOGIN_PASSWORD'
 Set-EnvValue 'DB_CONNECTION_STRING' "Server=fitnessgym_bd;Database=FitnessCenterDB;User Id=fitnessgymlogin;Password=$appLoginPassword;TrustServerCertificate=True;MultipleActiveResultSets=True;Encrypt=True"
 
+$emailProvider = Read-EnvValue 'EMAIL_PROVIDER'
+if (-not $emailProvider) { $emailProvider = 'MailKit'; Set-EnvValue 'EMAIL_PROVIDER' $emailProvider }
+if ($emailProvider -notin @('MailKit', 'SendGrid')) { Stop-WithError 'EMAIL_PROVIDER inválido. Valores permitidos: MailKit, SendGrid.' }
+$emailFromName = Read-EnvValue 'EMAIL_FROM_NAME'
+if (-not $emailFromName) { Set-EnvValue 'EMAIL_FROM_NAME' 'Fitness Gym' }
+$emailFromEmail = Read-EnvValue 'EMAIL_FROM_EMAIL'
+if (-not $emailFromEmail -or $emailFromEmail -eq '__REEMPLAZA_AQUI__') {
+    $emailFromEmail = Read-Host 'Email remitente (EMAIL_FROM_EMAIL)'
+    if (-not $emailFromEmail) { Stop-WithError 'EMAIL_FROM_EMAIL es obligatoria.' }
+    Set-EnvValue 'EMAIL_FROM_EMAIL' $emailFromEmail
+}
+if ($emailProvider -eq 'MailKit') {
+    $mailkitServer = Read-EnvValue 'MAILKIT_SERVER'
+    if (-not $mailkitServer -or $mailkitServer -eq '__REEMPLAZA_AQUI__') { Set-EnvValue 'MAILKIT_SERVER' 'smtp.gmail.com' }
+    $mailkitPort = Read-EnvValue 'MAILKIT_PORT'
+    if (-not $mailkitPort) { Set-EnvValue 'MAILKIT_PORT' '587' }
+    $mailkitUsername = Read-EnvValue 'MAILKIT_USERNAME'
+    if (-not $mailkitUsername -or $mailkitUsername -eq '__REEMPLAZA_AQUI__') {
+        $mailkitUsername = Read-Host 'Usuario SMTP (MAILKIT_USERNAME)'
+        if (-not $mailkitUsername) { Stop-WithError 'MAILKIT_USERNAME es obligatoria.' }
+        Set-EnvValue 'MAILKIT_USERNAME' $mailkitUsername
+    }
+    $mailkitPassword = Read-EnvValue 'MAILKIT_PASSWORD'
+    if (-not $mailkitPassword -or $mailkitPassword -eq '__REEMPLAZA_AQUI__') {
+        $securePassword = Read-Host 'Password SMTP (MAILKIT_PASSWORD)' -AsSecureString
+        $mailkitPassword = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword))
+        if (-not $mailkitPassword) { Stop-WithError 'MAILKIT_PASSWORD es obligatoria.' }
+        Set-EnvValue 'MAILKIT_PASSWORD' $mailkitPassword
+    }
+} else {
+    $sendgridApiKey = Read-EnvValue 'SENDGRID_API_KEY'
+    if (-not $sendgridApiKey -or $sendgridApiKey -eq '__REEMPLAZA_AQUI__') {
+        $secureKey = Read-Host 'API key de SendGrid (SENDGRID_API_KEY)' -AsSecureString
+        $sendgridApiKey = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey))
+        if (-not $sendgridApiKey) { Stop-WithError 'SENDGRID_API_KEY es obligatoria.' }
+        Set-EnvValue 'SENDGRID_API_KEY' $sendgridApiKey
+    }
+}
+
 function Test-LocalPortFree([int] $Port) {
     $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
     try { $listener.Start(); return $true } catch { return $false } finally { try { $listener.Stop() } catch {} }

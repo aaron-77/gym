@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using MailKit.Net.Smtp;
 using Microsoft.IdentityModel.Tokens;
 using Quartz;
 using Serilog;
@@ -25,6 +26,7 @@ using API.Services.Validaciones;
 using BL.Validaciones;
 using BL;
 using BL.BackGroundWork.Jobs;
+using BL.Email;
 using BL.EnPointsLogic;
 using BL.Utils;
 using DataAccess;
@@ -231,14 +233,14 @@ try
     });
     Log.Information("DbContext configurado");
 
-    // Email
-    var smtpSettings = builder.Configuration.GetSection("SmtpSettings");
-    string smtpServer = smtpSettings["Server"];
-    int smtpPort = int.TryParse(smtpSettings["Port"], out var parsedPort) ? parsedPort : 587;
-    string smtpUsername = smtpSettings["Username"];
-    string smtpPassword = smtpSettings["Password"];
-    builder.Services.AddScoped(sp => new EmailManagerMailKit(smtpServer, smtpPort, smtpUsername, smtpPassword));
-    Log.Information("Email configurado");
+    // Email (Strategy: MailKit | SendGrid) - configuración por variables de entorno
+    var emailSettings = EmailSettings.FromEnvironment();
+    builder.Services.AddSingleton(emailSettings);
+    builder.Services.AddSingleton<Func<ISmtpClient>>(_ => () => new SmtpClient());
+    builder.Services.AddScoped<IEmailStrategy, MailKitEmailStrategy>();
+    builder.Services.AddScoped<IEmailStrategy, SendGridEmailStrategy>();
+    builder.Services.AddScoped<IEmailSender, EmailSender>();
+    Log.Information("Email configurado provider={Provider}", emailSettings.Provider);
 
     // HttpClient
     builder.Services.AddScoped<AuthHeaderHandler>();

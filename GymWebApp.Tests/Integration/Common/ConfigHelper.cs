@@ -61,5 +61,6 @@ public static class ConfigHelper
         new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile(jsonFileName, optional: false, reloadOnChange: false)
+            .AddUserSecrets(typeof(ConfigHelper).Assembly, optional: true)
             .Build();
 }

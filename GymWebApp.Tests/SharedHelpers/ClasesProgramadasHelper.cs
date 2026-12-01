@@ -40,7 +40,7 @@ public static class ClasesProgramadasHelper
                 fechaDeLaClase = slot.FechaDisponible,
                 cupoMaximo = slot.Cupo,
                 fkEstadoClaseProgramada = 1, // Disponible
-                idUsuarioQueReserva = null,  // Pre-reserva sin cliente
+                idUsuarioQueReserva = null!,  // Pre-reserva sin cliente
                 idPreservaDeHorario = null
             };
 
@@ -243,7 +243,7 @@ public static class ClasesProgramadasHelper
                 cupoMaximo = 20,
                 fkEstadoClaseProgramada = 1, // Disponible
                 fechaDeLaClase = pastDate,
-                idUsuarioQueReserva = null,
+                idUsuarioQueReserva = null!,
                 fkHoraLaboral = idHoraLaboral,
                 idPreservaDeHorario = null
             };
@@ -326,7 +326,7 @@ public static class ClasesProgramadasHelper
                 cupoMaximo = 20,
                 fkEstadoClaseProgramada = 1, // Disponible
                 fechaDeLaClase = fechaDisponible,
-                idUsuarioQueReserva = null,
+                idUsuarioQueReserva = null!,
                 fkHoraLaboral = idHoraLaboral,
                 idPreservaDeHorario = null
             };

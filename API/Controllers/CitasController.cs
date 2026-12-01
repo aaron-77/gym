@@ -1,4 +1,5 @@
 ﻿using BL;
+using BL.Email;
 using BL.Utils;
 using DataAccess.EntityFramework;
 using DataAccess.Identity;
@@ -15,12 +16,14 @@ namespace API.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly FitnessCenterDbContext _db;
+        private readonly IEmailSender _emailSender;
         private readonly ILogger<CitasController> _logger;
 
-        public CitasController(UserManager<ApplicationUser> userManager, FitnessCenterDbContext db, ILogger<CitasController> logger)
+        public CitasController(UserManager<ApplicationUser> userManager, FitnessCenterDbContext db, IEmailSender emailSender, ILogger<CitasController> logger)
         {
             _userManager = userManager;
             _db = db;
+            _emailSender = emailSender;
             _logger = logger;
         }
 
@@ -67,9 +70,15 @@ namespace API.Controllers
 
                 if (usuarioDeLaCita != null)
                 {
-                    var emailManager = new EmailManagerMailKit("smtp.gmail.com", 587, "aaronlarabonfil@gmail.com", "kayxfchmpquogjgg");
-                    var message = emailManager.crearEmail("Fitness Gym", "aaronlarabonfil@gmail.com", usuarioDeLaCita.NombreCompleto + usuarioDeLaCita.Apellido, usuarioDeLaCita.Email, "Has Agendado una cita", "recuerda venir a tu cita el dia " + cita.fechaInicioCita.ToString());
-                    emailManager.EnviarEmail(message);
+                    var emailMessage = new EmailMessage
+                    {
+                        ToName = $"{usuarioDeLaCita.NombreCompleto} {usuarioDeLaCita.Apellido}",
+                        ToEmail = usuarioDeLaCita.Email ?? string.Empty,
+                        Subject = "Has Agendado una cita",
+                        Body = "recuerda venir a tu cita el dia " + cita.fechaInicioCita.ToString(),
+                        IsHtml = false
+                    };
+                    await _emailSender.SendAsync(emailMessage, HttpContext.RequestAborted);
                 }
 
                 respuesta.success = true;
